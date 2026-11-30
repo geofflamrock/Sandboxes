@@ -137,9 +137,17 @@ enum Agent: CaseIterable {
     }
 
     /// Agents that can be picked when creating a sandbox, in the order shown.
+    /// Gemini isn't one: sbx v0.53.0 retired it, though sandboxes created
+    /// with it before still run and show its name and logo.
     static let creatable: [Agent] = [
-        .claude, .codex, .copilot, .cursor, .gemini, .openCode, .dockerAgent, .devin, .droid, .kiro, .shell,
+        .claude, .codex, .copilot, .cursor, .openCode, .dockerAgent, .devin, .droid, .kiro, .shell,
     ]
+
+    /// Whether `workload` names a built-in agent that sbx no longer creates,
+    /// so remembering it would only offer a sandbox that can't be created.
+    static func isRetired(workload: String) -> Bool {
+        workload.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == Agent.gemini.builtInName
+    }
 
     /// The agent's logo in the asset catalog, from Simple Icons (CC0). Agents
     /// without one there use an SF Symbol instead.

@@ -26,7 +26,9 @@ final class RecentsStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        workloads = defaults.stringArray(forKey: Self.workloadsKey) ?? []
+        // A retired agent, such as Gemini, would otherwise be New Sandbox's
+        // default and a home page card that can't create anything.
+        workloads = (defaults.stringArray(forKey: Self.workloadsKey) ?? []).filter { !Agent.isRetired(workload: $0) }
         kits = defaults.stringArray(forKey: Self.kitsKey) ?? []
         hostMounts = (defaults.array(forKey: Self.hostMountsKey) as? [[String: String]] ?? []).compactMap { record in
             guard let sandboxPath = record["sandboxPath"], let hostPath = record["hostPath"] else { return nil }
