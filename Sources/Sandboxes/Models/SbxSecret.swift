@@ -216,6 +216,10 @@ struct SecretDraft: Identifiable {
     var hosts = ""
     var environmentVariable = ""
     var placeholder = ""
+    /// Request headers sbx puts a custom secret in, separated by commas or
+    /// spaces. Empty uses sbx's default headers for a new secret, and keeps
+    /// the headers an existing one has.
+    var headers = ""
     var registry = ""
     var username = ""
     var authEndpoint = ""
@@ -263,6 +267,23 @@ struct SecretDraft: Identifiable {
         hosts.split { $0 == "," || $0.isWhitespace }.map(String.init)
     }
 
+    var headerList: [String] {
+        headers.split { $0 == "," || $0.isWhitespace }.map(String.init)
+    }
+
+    /// From sbx v0.55.0, sbx stops substituting custom secrets shorter than
+    /// this, including values from a reference or command.
+    static let minimumCustomValueLength = 8
+
+    /// Why sbx would refuse or ignore what's been entered. Checked when
+    /// saving, so the sheet can say why next to the fields.
+    var invalid: String? {
+        if kind == .custom, effectiveSourceKind == .value, trimmed(value).count < Self.minimumCustomValueLength {
+            return "A custom secret must be at least \(Self.minimumCustomValueLength) characters."
+        }
+        return nil
+    }
+
     /// Registry credentials always store a password.
     var effectiveSourceKind: SourceKind {
         kind == .registry ? .value : sourceKind
@@ -306,6 +327,7 @@ struct SecretDraft: Identifiable {
             if !trimmed(placeholder).isEmpty {
                 arguments += ["--placeholder", trimmed(placeholder)]
             }
+            arguments += headerList.flatMap { ["--header", $0] }
         case .registry:
             arguments = ["secret", "set", "--registry", trimmed(registry)]
             if !trimmed(username).isEmpty {
@@ -346,6 +368,11 @@ struct SecretDraft: Identifiable {
 
     private func trimmed(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    struct InvalidError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
     }
 }
 

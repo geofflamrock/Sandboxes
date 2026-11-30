@@ -12,7 +12,7 @@ A macOS app for managing [Docker Sandboxes](https://docs.docker.com/ai/sandboxes
 - Open an interactive shell inside a sandbox in your terminal.
 - Run a sandbox's agent in your terminal, or open any sandbox in [Claude Desktop](https://claude.ai/download).
 - Get notified when an agent makes a network request that needs approval, and approve or deny across the current or all sandboxes.
-- Manage global and sandbox specific secrets.
+- Manage global and sandbox specific secrets, including the request headers a custom secret is sent in.
 - Manage global and sandbox specific network rules.
 - Manage MCP servers, and create sandboxes in dynamic MCP mode, static mode with chosen servers, or with none.
 - Manage agent skills and choose how sandboxes share them.
@@ -33,6 +33,7 @@ A macOS app for managing [Docker Sandboxes](https://docs.docker.com/ai/sandboxes
 - `sbx` v0.51.0 or later to set a built-in agent's kit arguments, since earlier versions don't run built-in agents from kits.
 - `sbx` v0.51.0 or later to choose where additional workspaces are mounted.
 - `sbx` v0.51.0 or later to show the kits a sandbox was built with.
+- `sbx` v0.55.0 or later to choose the headers a custom secret is sent in. From v0.55.0, custom secrets must be at least 8 characters.
 - An `sbx` with the experimental `sbx skills` commands (checked against v0.49.1) to manage skills.
 - [Claude Desktop](https://claude.ai/download) v2.110.0 or later, to open sandboxes in Claude Desktop. Create the sandbox with the Claude Code agent so it has Anthropic credentials and network access.
 
@@ -193,7 +194,7 @@ Keep a backup of the private key. Without it, existing installs can't install an
 | Dismiss a request | `sbx policy approval respond ID --option dismiss` |
 | List secrets (sidebar and Management › Secrets) | `sbx secret ls --json` |
 | Add or edit a service secret | `sbx secret set SERVICE --force [--sandbox NAME]`, with the value on standard input, or with `--ref REF` or `--command COMMAND` (and `--refresh POLICY`) |
-| Add or edit a custom secret | `sbx secret set-custom --host HOST... [--env NAME] [--placeholder VALUE] [--sandbox NAME]` with `--value VALUE`, `--ref REF` or `--command COMMAND` |
+| Add or edit a custom secret | `sbx secret set-custom --host HOST... [--env NAME] [--placeholder VALUE] [--header NAME]... [--sandbox NAME]` with `--value VALUE`, `--ref REF` or `--command COMMAND` (`--header` only with sbx v0.55.0 or later) |
 | Add or edit registry credentials | `sbx secret set --registry HOST [--username USER] [--registry-auth-endpoint URL] [--all-sandboxes \| --sandbox NAME] --password-stdin` |
 | Remove a secret | `sbx secret rm SERVICE --force [--sandbox NAME]`, `sbx secret rm --placeholder VALUE --force [--sandbox NAME]` for a custom secret, or `sbx secret rm --registry HOST --force [--all-sandboxes \| --sandbox NAME]` for registry credentials (after confirming in the app) |
 | List MCP servers (sidebar, Management › MCP Servers, New Sandbox window) | `sbx mcp ls --json` |
