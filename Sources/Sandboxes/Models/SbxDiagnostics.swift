@@ -8,8 +8,14 @@ struct SbxDiagnostics: Sendable {
             case pass, warn, fail, skip
         }
 
+        /// The check's position in the report, so checks stay distinct when
+        /// an older sbx gives them no `checkID`.
         let id: Int
-        /// Such as "Socket" or "Disk space".
+        /// sbx's stable ID for the check, such as "daemon" or "disk-space".
+        /// sbx v0.54.0 and later include it; older versions don't.
+        let checkID: String?
+        /// Such as "Socket" or "Disk space". Display text that can change
+        /// between sbx versions.
         let name: String
         let status: Status
         /// A short result, such as "responsive" or "51 GiB free".
@@ -21,20 +27,24 @@ struct SbxDiagnostics: Sendable {
 
         /// The command that fixes this check when it hasn't passed, if the
         /// app can run one: starting the daemon, or signing in to Docker.
-        /// sbx doesn't document check names, so these are matched by name.
         var fix: SbxCommandRun.Kind? {
             guard status == .fail || status == .warn else { return nil }
-            switch name.lowercased() {
-            case "daemon": return .startDaemon
-            case "authentication": return .signIn
-            default: return nil
-            }
+            if matches(id: "daemon", name: "daemon") { return .startDaemon }
+            if matches(id: "authentication", name: "authentication") { return .signIn }
+            return nil
         }
 
         /// Whether this is the warning that a newer sbx is available, which
         /// sbx reports on its "Binary version" check.
         var isUpgradeWarning: Bool {
-            status == .warn && name.lowercased() == "binary version"
+            status == .warn && matches(id: "binary-version", name: "binary version")
+        }
+
+        /// Matches by `checkID`, which sbx says to rely on, and falls back to
+        /// the lowercased display name for sbx versions older than v0.54.0.
+        private func matches(id expectedID: String, name expectedName: String) -> Bool {
+            if let checkID { return checkID.lowercased() == expectedID }
+            return name.lowercased() == expectedName
         }
     }
 
@@ -74,6 +84,7 @@ struct SbxDiagnostics: Sendable {
             checks: report.checks.enumerated().map { index, check in
                 Check(
                     id: index,
+                    checkID: check.id,
                     name: check.name,
                     status: Check.Status(rawValue: check.status.lowercased()) ?? .warn,
                     message: check.message ?? "",
@@ -95,10 +106,28 @@ struct SbxDiagnostics: Sendable {
     }
 
     private struct RawCheck: Decodable {
+        let id: String?
         let name: String
         let status: String
         let message: String?
         let detail: String?
         let hint: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case id, name, status, message, detail, hint
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            // Older sbx has no `id`. Ignore one that isn't a non-empty string
+            // rather than failing the whole report.
+            let id = try? container.decodeIfPresent(String.self, forKey: .id)
+            self.id = id?.isEmpty == false ? id : nil
+            name = try container.decode(String.self, forKey: .name)
+            status = try container.decode(String.self, forKey: .status)
+            message = try container.decodeIfPresent(String.self, forKey: .message)
+            detail = try container.decodeIfPresent(String.self, forKey: .detail)
+            hint = try container.decodeIfPresent(String.self, forKey: .hint)
+        }
     }
 }
