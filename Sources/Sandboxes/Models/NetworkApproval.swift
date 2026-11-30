@@ -14,8 +14,19 @@ struct NetworkApproval: Identifiable, Hashable {
     /// The destination, e.g. `api.example.com:443`.
     let title: String
     /// Why it needs approval, e.g. the protocol and the policy that requires it.
+    /// The JSON output puts each fact on its own line.
     let detail: String?
     let options: [Option]
+
+    /// `detail` on one line, with its lines joined by “ · ”, for rows and
+    /// notifications that only have room for one. Nil when there's no detail.
+    var detailLine: String? {
+        let lines = (detail ?? "")
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return lines.isEmpty ? nil : lines.joined(separator: " · ")
+    }
 
     var approveOption: Option? {
         options.first { PolicyDecision($0.id) == .allow }
@@ -104,7 +115,20 @@ struct NetworkApproval: Identifiable, Hashable {
     }
 }
 
-/// Parses `sbx policy approval ls`, either its JSON or its table:
+/// Parses `sbx policy approval ls`, either its JSON (v0.54.0 and later) or
+/// the table older versions print. A JSON record looks like this, with
+/// `detail` split over several lines:
+///
+///     {
+///       "id": "network:_FBIHBmBTL3dR…",
+///       "sandbox_name": "my-sandbox",
+///       "title": "example.org:443",
+///       "detail": "Protocol: TCP\nResource type: domain\nno matching allow rule (default deny)",
+///       "options": [{"id": "allow", "label": "Allow"}, {"id": "dismiss", "label": "Dismiss"}],
+///       "created_at": "2026-12-01T09:15:13.73984+11:00"
+///     }
+///
+/// The table:
 ///
 ///     APPROVAL          SANDBOX      TITLE                 DETAIL              OPTIONS
 ///     network:cWtN-4x…  my-sandbox   api.example.com:443   Protocol: TCP …     allow (Allow), dismiss (Dismiss)

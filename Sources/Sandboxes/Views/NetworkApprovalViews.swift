@@ -52,7 +52,7 @@ struct NetworkApprovalRow: View {
             Text(approval.title)
                 .lineLimit(1)
                 .truncationMode(.middle)
-            if let detail = approval.detail {
+            if let detail = approval.detailLine {
                 Text(detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
