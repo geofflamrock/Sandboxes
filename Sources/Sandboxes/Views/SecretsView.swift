@@ -335,6 +335,7 @@ private struct SecretEditor: View {
     @State var draft: SecretDraft
     let sandboxNames: [String]
     @Environment(SecretStore.self) private var secrets
+    @Environment(SbxStatus.self) private var sbxStatus
     @Environment(\.dismiss) private var dismiss
     @State private var isSaving = false
     @State private var error: String?
@@ -371,6 +372,10 @@ private struct SecretEditor: View {
                         TextField("Environment variable", text: $draft.environmentVariable, prompt: Text("API_KEY"))
                         TextField("Placeholder", text: $draft.placeholder, prompt: Text("Generated, or such as sk-{rand}"))
                             .disabled(draft.isEditing && draft.original?.placeholder != nil)
+                        if sbxStatus.supportsCustomSecretHeaders {
+                            TextField("Headers", text: $draft.headers, prompt: Text(draft.isEditing ? "Unchanged" : "Default, or such as X-Custom-Key"))
+                                .help(headersHelp)
+                        }
                     case .registry:
                         TextField("Registry", text: $draft.registry, prompt: Text("ghcr.io"))
                             .disabled(draft.isEditing)
@@ -480,12 +485,19 @@ private struct SecretEditor: View {
         }
     }
 
+    private var headersHelp: String {
+        let defaults = "Leave empty to use sbx's default headers, such as Authorization and X-Api-Key."
+        return draft.isEditing
+            ? "The request headers sbx puts the secret in. Leave empty to keep the headers it has now."
+            : "The request headers sbx puts the secret in. \(defaults)"
+    }
+
     private var scopeFooter: String {
         switch (draft.kind, draft.scope) {
         case (.custom, .sandbox):
-            "Sandboxes see the placeholder instead of the secret. sbx swaps in the secret on requests to these hosts."
+            "Sandboxes see the placeholder instead of the secret. sbx swaps in the secret on requests to these hosts\(headersFooter)."
         case (.custom, _):
-            "Sandboxes see the placeholder instead of the secret. sbx swaps in the secret on requests to these hosts. Existing sandboxes may need recreating to get the environment variable."
+            "Sandboxes see the placeholder instead of the secret. sbx swaps in the secret on requests to these hosts\(headersFooter). Existing sandboxes may need recreating to get the environment variable."
         case (.registry, .host):
             "Used to pull private templates and kits. Sandboxes don't get it."
         case (.registry, .global):
@@ -497,16 +509,28 @@ private struct SecretEditor: View {
         }
     }
 
+    /// Where in a request sbx swaps in a custom secret, when headers are
+    /// shown.
+    private var headersFooter: String {
+        guard sbxStatus.supportsCustomSecretHeaders else { return "" }
+        return draft.isEditing
+            ? ", in the headers it's bound to"
+            : ", in the headers above or, if there are none, in common ones such as Authorization and X-Api-Key"
+    }
+
     private var sourceFooter: String {
-        switch draft.effectiveSourceKind {
+        let minimum = draft.kind == .custom
+            ? " sbx ignores custom secrets shorter than \(SecretDraft.minimumCustomValueLength) characters."
+            : ""
+        return switch draft.effectiveSourceKind {
         case .value:
             draft.kind == .custom
-                ? "sbx only accepts a custom secret's value as an argument, so it's briefly visible to other processes on this Mac."
+                ? "Must be at least \(SecretDraft.minimumCustomValueLength) characters. sbx only accepts a custom secret's value as an argument, so it's briefly visible to other processes on this Mac."
                 : "Passed to sbx on standard input, so it isn't visible to other processes."
         case .ref:
-            "sbx reads the secret with the 1Password (op) or AWS CLI when it's needed, so it must be installed and signed in."
+            "sbx reads the secret with the 1Password (op) or AWS CLI when it's needed, so it must be installed and signed in.\(minimum)"
         case .command:
-            "sbx runs this on your Mac and uses what it prints. Use an absolute path for scripts outside your workspaces."
+            "sbx runs this on your Mac and uses what it prints. Use an absolute path for scripts outside your workspaces.\(minimum)"
         }
     }
 

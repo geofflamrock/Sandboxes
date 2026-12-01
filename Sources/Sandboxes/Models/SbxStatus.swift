@@ -213,6 +213,16 @@ final class SbxStatus {
         return version >= minimum
     }
 
+    /// Whether the installed sbx takes `--header` for local custom secrets,
+    /// added in v0.55.0 (before that it was only for cloud secrets). True
+    /// when the version isn't known, such as for a nightly build.
+    var supportsCustomSecretHeaders: Bool {
+        guard case let .installed(installation) = state, let version = installation.version,
+              let minimum = SbxVersion(in: "0.55.0")
+        else { return true }
+        return version >= minimum
+    }
+
     /// A newer stable release than the installed version.
     var availableUpgrade: Release? {
         guard let installed = installation?.version, let latest, installed < latest.version

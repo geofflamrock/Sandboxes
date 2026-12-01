@@ -87,6 +87,9 @@ final class SecretStore {
 
     /// Stores the secret, replacing any with the same name in its scope.
     func save(_ draft: SecretDraft) async throws {
+        if let invalid = draft.invalid {
+            throw SecretDraft.InvalidError(message: invalid)
+        }
         let invocation = draft.invocation
         try await SbxCLI.runChecked(invocation.arguments, input: invocation.input)
         await refresh()
