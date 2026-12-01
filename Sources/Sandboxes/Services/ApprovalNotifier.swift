@@ -63,7 +63,7 @@ final class ApprovalNotifier: NSObject, UNUserNotificationCenterDelegate {
         } else {
             content.title = "A Sandbox Is Waiting for Approval"
         }
-        content.body = ["Wants to reach \(approval.title)", approval.detail].compactMap { $0 }.joined(separator: "\n")
+        content.body = ["Wants to reach \(approval.title)", approval.detailLine].compactMap { $0 }.joined(separator: "\n")
         content.sound = .default
         content.categoryIdentifier = Self.categoryID
         center.add(UNNotificationRequest(identifier: approval.id, content: content, trigger: nil))

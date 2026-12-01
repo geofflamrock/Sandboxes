@@ -108,7 +108,7 @@ Check `command -v sbx`. When it's installed (for example by an sbx CLI kit), its
 
 - `sbx <command> --help` works for every command without signing in. Most work without the daemon too. The exception is the `sbx kit builder history` commands, which need it even for `--help`: start it with `sbx daemon start --detach`, and stop it with `sbx daemon stop` when you're done.
 - Some commands are hidden from their parent's help but have help of their own. `sbx policy approval` (`ls`, `inspect`, `respond`) isn't listed in `sbx policy --help` or on the docs site, but `sbx policy approval --help` works.
-- `sbx policy approval ls` has no `--json` flag (as of v0.48.0), so the app's fallback to table output is the path in use. `sbx policy approval respond` takes `APPROVAL-ID --option OPTION-ID`.
+- `sbx policy approval ls` takes `--json` and `--format json|yaml` as of v0.54.0, and the app reads its JSON. The fallback to table output is for older versions, which have no `--json`. Each JSON record has `id`, `sandbox_name`, `title`, `detail` (several facts separated by newlines, which the table joined with spaces), `options` (`[{id, label}]`) and `created_at`. `sbx policy approval respond` takes `APPROVAL-ID --option OPTION-ID`.
 - `sbx version` gives the installed version. Behaviour differs between releases, so say which version you checked.
 - Commands that read real state (`ls`, `policy ls`, `policy log`, `policy approval ls`, `template ls`, `mcp ls`) fail with "not signed in to Docker". Don't run `sbx login`; ask the user for real output instead. Local sandboxes can't run inside a sandbox anyway, since there's no KVM.
 
