@@ -12,7 +12,7 @@ A macOS app for managing [Docker Sandboxes](https://docs.docker.com/ai/sandboxes
 - Open an interactive shell inside a sandbox in your terminal.
 - Run a sandbox's agent in your terminal, or open any sandbox in [Claude Desktop](https://claude.ai/download).
 - Get notified when an agent makes a network request that needs approval, and approve or deny across the current or all sandboxes.
-- Manage global and sandbox specific secrets, including the request headers a custom secret is sent in.
+- Manage global and sandbox specific secrets.
 - Manage global and sandbox specific network rules.
 - Manage MCP servers, and create sandboxes in dynamic MCP mode, static mode with chosen servers, or with none.
 - Manage agent skills and choose how sandboxes share them.
